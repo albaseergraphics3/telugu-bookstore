@@ -1,0 +1,650 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import useRealtime from "../../../../hooks/useRealtime";
+import { RiDeleteBin6Line } from "react-icons/ri";
+import { FaTrash } from "react-icons/fa";
+
+export default function SupplierDetails() {
+    const params = useParams();
+    const router = useRouter();
+    const supplierName = params.name;
+    const purchaseId = params.purchaseId;
+    const [purchases, setPurchases] = useState([]);
+    const [supplier, setSupplier] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [payments, setPayments] = useState([]);
+    const [error, setError] = useState("");
+
+    useEffect(() => {
+        if (params?.name) {
+            fetchSupplier();
+        }
+    }, [params?.name]);
+
+    useRealtime(() => {
+        fetchSupplier();
+        fetchPurchases();
+        fetchPayments();
+    });
+
+    const fetchPayments = async () => {
+        const res = await fetch(`/api/admin/suppliers/${params.name}/payments`)
+        const data = await res.json();
+        if (data.success) {
+            setPayments(data.payments);
+        }
+    };
+
+    const fetchSupplier = async () => {
+        try {
+            setLoading(true);
+            const res = await fetch(`/api/admin/suppliers/${params.name}`)
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                setError(data.message || "Failed to load supplier.");
+                return;
+            }
+            setSupplier(data.supplier);
+        } catch (error) {
+            console.error(error);
+            setError("Something went wrong.");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const fetchPurchases = async () => {
+        const res = await fetch(`/api/admin/suppliers/${params.name}/purchases`)
+        const data = await res.json();
+        if (data.success) {
+            setPurchases(data.purchases);
+        }
+    };
+
+    if (loading) {
+        return (
+            <div style={{ textAlign: "center", marginTop: "60px" }}>
+                <div className="loader"></div>
+                <p>Loading...</p>
+            </div>
+        );
+    }
+
+    if (error) {
+        return (
+            <div className="admin-supplier-view">
+                <div className="create-supplier-error">
+                    {error}
+                </div>
+
+                <button
+                    type="button"
+                    onClick={() => router.push("/admin/suppliers")}
+                    className="create-supplier-back-btn"
+                >
+                    ← Back to Suppliers
+                </button>
+            </div>
+        );
+    }
+
+    if (!supplier) {
+        return (
+            <div className="admin-supplier-view">
+                <p>Supplier not found.</p>
+                <button
+                    type="button"
+                    onClick={() => router.push("/admin/suppliers")}
+                    className="create-supplier-back-btn"
+                >
+                    ← Back to Suppliers
+                </button>
+            </div>
+        );
+    }
+
+    const totalBooksPurchased = purchases.reduce(
+        (total, purchase) => total + (purchase.totalBooks || 0), 0
+    );
+
+    const totalPurchaseAmount = purchases.reduce(
+        (total, purchase) => total + (purchase.totalAmount || 0), 0
+    );
+
+    const totalPaid = purchases.reduce(
+        (total, purchase) => total + (purchase.paidAmount || 0), 0
+    );
+
+    const totalBalance = purchases.reduce(
+        (total, purchase) => total + (purchase.balanceAmount || 0), 0
+    );
+
+    const handleDeletePurchase = async (purchase) => {
+        const confirmed = window.confirm(
+            "Are you sure you want to delete this purchase?"
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        try {
+            const supplierSlug = supplier.name.replace(/\s+/g, "-");
+
+            const res = await fetch(
+                `/api/admin/suppliers/${encodeURIComponent(
+                    supplierSlug
+                )}/purchases/${encodeURIComponent(
+                    purchase.invoiceNumber
+                )}`,
+                {
+                    method: "DELETE",
+                }
+            );
+
+            const text = await res.text();
+
+            let data = {};
+
+            if (text) {
+                try {
+                    data = JSON.parse(text);
+                } catch (error) {
+                    console.error("Invalid JSON response:", text);
+                }
+            }
+
+            if (!res.ok || !data.success) {
+                alert(data.message || "Failed to delete purchase.");
+                return;
+            }
+
+            setPurchases((prev) =>
+                prev.filter(
+                    (item) => item._id !== purchase._id
+                )
+            );
+
+            await fetchSupplier();
+        } catch (error) {
+            console.error("DELETE PURCHASE ERROR:", error);
+            alert("Something went wrong.");
+        }
+    };
+
+    return (
+        <div className="admin-supplier-view">
+            {/* DESKTOP VIEW*/}
+            <div className="supplier-desktop">
+                <div className="supplier-view-header">
+                    <div>
+                        <h2>{supplier.name || "Supplier"}</h2>
+                        <p>{supplier.companyName || "-"}</p>
+                    </div>
+                    <div className="supplier-header-actions">
+                        <button
+                            type="button"
+                            onClick={() => router.push("/admin/suppliers")}
+                            className="create-supplier-back-btn"
+                        >
+                            ← Back
+                        </button>
+                    </div>
+                </div>
+
+                <div className="supplier-view-section">
+                    <h3>Purchase Summary</h3>
+                    <div className="supplier-payment-grid">
+                        <div>
+                            <span>Total Purchase Amount</span>
+                            <strong>₹{supplier.totalPurchases || totalPurchaseAmount || 0}</strong>
+                        </div>
+
+                        <div>
+                            <span>Total Books Purchased</span>
+                            <strong>{totalBooksPurchased}</strong>
+                        </div>
+
+                        <div>
+                            <span>Total Paid</span>
+                            <strong>₹{supplier.totalPaid || totalPaid || 0}</strong>
+                        </div>
+
+                        <div>
+                            <span>Total Balance</span>
+                            <strong>₹{supplier.totalDue || totalBalance || 0}</strong>
+                        </div>
+
+                        <div>
+                            <span>Total Purchase Bills</span>
+                            <strong>{purchases.length}</strong>
+                        </div>
+
+                        <div>
+                            <span>Last Purchase Date</span>
+                            <strong>
+                                {purchases.length > 0 && purchases[0]?.purchaseDate
+                                    ? new Date(purchases[0].purchaseDate
+                                    ).toLocaleDateString("en-IN", {
+                                        day: "2-digit",
+                                        month: "2-digit",
+                                        year: "numeric",
+                                    })
+                                    : "-"}
+                            </strong>
+                        </div>
+
+                        <div>
+                            <span>Last Payment Date</span>
+                            <strong>
+                                {payments.length > 0 && payments[0]?.paymentDate
+                                    ? new Date(payments[0].paymentDate
+                                    ).toLocaleDateString("en-IN", {
+                                        day: "2-digit",
+                                        month: "2-digit",
+                                        year: "numeric",
+                                    })
+                                    : "-"}
+                            </strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="supplier-view-section">
+                    <div className="supplier-section-header">
+                        <h3>Purchase History</h3>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                router.push(
+                                    `/admin/suppliers/${encodeURIComponent(
+                                        supplier.name.replace(/\s+/g, "-")
+                                    )}/purchases/create`
+                                )
+                            }
+                            className="supplier-add-purchase-btn"
+                        >
+                            + Add Purchase
+                        </button>
+                    </div>
+
+                    <div className="supplier-purchase-table">
+                        <div className="supplier-purchase-row supplier-purchase-header">
+                            <div>Purchase Date</div>
+                            <div>Bill No</div>
+                            <div>Total Books</div>
+                            <div>Total Amount</div>
+                            <div>Paid</div>
+                            <div>Balance</div>
+                            <div>Action</div>
+                        </div>
+
+                        {purchases.length === 0 ? (
+                            <div className="supplier-no-purchases">No purchases found.</div>
+                        ) : (
+                            purchases.map((purchase) => (
+                                <div
+                                    key={purchase._id}
+                                    className="supplier-purchase-row"
+                                >
+                                    <div>
+                                        {purchase.purchaseDate
+                                            ? new Date(purchase.purchaseDate
+                                            ).toLocaleDateString("en-IN", {
+                                                day: "2-digit",
+                                                month: "2-digit",
+                                                year: "numeric",
+                                            })
+                                            : "-"}
+                                    </div>
+                                    <div>{purchase.invoiceNumber || "-"}</div>
+                                    <div>{purchase.totalBooks || 0}</div>
+                                    <div>₹{purchase.totalAmount || 0}</div>
+                                    <div>₹{purchase.paidAmount || 0}</div>
+                                    <div>₹{purchase.balanceAmount || 0}</div>
+                                    <div className="supplier-purchase-row-action">
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                router.push(
+                                                    `/admin/suppliers/${encodeURIComponent(
+                                                        supplier.name.replace(/\s+/g, "-")
+                                                    )}/purchases/${encodeURIComponent(
+                                                        purchase.invoiceNumber
+                                                    )}`
+                                                )
+                                            }
+                                            className="supplier-view-btn"
+                                        >
+                                            View
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => handleDeletePurchase(purchase)}
+                                            className="supplier-delete-btn"
+                                            title="Delete"
+                                        >
+                                            <FaTrash />
+                                        </button>
+                                    </div>
+                                </div>
+                            ))
+                        )}
+                    </div>
+                </div>
+
+                <div className="supplier-view-section">
+                    <div className="Supplier-Information">
+                        <h3>Supplier Information</h3>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                router.push(
+                                    `/admin/suppliers/${encodeURIComponent(
+                                        supplier.name.replace(/\s+/g, "-")
+                                    )}/edit`
+                                )
+                            }
+                            className="supplier-edit-btn"
+                        >
+                            Edit Supplier
+                        </button>
+                    </div>
+
+                    <div className="supplier-purchase-table">
+                        <div className="supplier-purchase-row-book-box supplier-purchase-header">
+                            <div>Supplier Name</div>
+                            <div>Company / Publisher Name</div>
+                            <div>Supplier Type</div>
+                            <div>Phone</div>
+                            <div>Alternate Phone</div>
+                            <div>Email</div>
+                            <div>GST Number</div>
+                        </div>
+
+                        <div className="supplier-purchase-row-book-box">
+                            <div>{supplier.name || "-"}</div>
+                            <div>{supplier.companyName || "-"}</div>
+                            <div>{supplier.supplierType || "-"}</div>
+                            <div>{supplier.phone || "-"}</div>
+                            <div>{supplier.alternatePhone || "-"}</div>
+                            <div>{supplier.email || "-"}</div>
+                            <div>{supplier.gstNumber || "-"}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="supplier-view-section">
+                    <div className="supplier-purchase-table">
+                        <div className="supplier-purchase-row-book-box1 supplier-purchase-header">
+                            <div>Address</div>
+                            <div>Area</div>
+                            <div>District</div>
+                            <div>State</div>
+                            <div>Pincode</div>
+                        </div>
+
+                        <div className="supplier-purchase-row-book-box1">
+                            <div>{supplier.address?.full || "-"}</div>
+                            <div>{supplier.address?.area || "-"}</div>
+                            <div>{supplier.address?.district || "-"}</div>
+                            <div>{supplier.address?.state || "-"}</div>
+                            <div>{supplier.address?.pincode || "-"}</div>
+                        </div>
+                    </div>
+                </div>
+
+                {supplier.notes && (
+                    <div className="supplier-view-section">
+                        <h3>Notes</h3>
+                        <p className="supplier-view-notes">{supplier.notes}</p>
+                    </div>
+                )}
+            </div>
+
+            {/* ==================================================
+                MOBILE VIEW
+            ================================================== */}
+
+            <div className="supplier-mobile">
+                <div className="supplier-view-header">
+                    <div className="supplier-view-header-box">
+                        <div>
+                            <h2>{supplier.name || "Supplier"}</h2>
+                            <p>{supplier.companyName || "-"}</p>
+                        </div>
+
+                        <div>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    router.push("/admin/suppliers")
+                                }
+                                className="create-supplier-back-btn"
+                            >
+                                ← Back
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="supplier-view-section">
+                    <h3>Purchase Summary</h3>
+                    <div className="supplier-payment-grid">
+                        <div>
+                            <span>Total Purchase Amount</span>
+                            <strong>₹{supplier.totalPurchases || totalPurchaseAmount || 0}</strong>
+                        </div>
+
+                        <div>
+                            <span>Total Books Purchased</span>
+                            <strong>{totalBooksPurchased}</strong>
+                        </div>
+
+                        <div>
+                            <span>Total Paid</span>
+                            <strong>₹{supplier.totalPaid.toFixed(0) || totalPaid.toFixed(0) || 0}</strong>
+                        </div>
+
+                        <div>
+                            <span>Total Balance</span>
+                            <strong>₹{supplier.totalDue.toFixed(0) || totalBalance.toFixed(0) || 0}</strong>
+                        </div>
+
+                        <div>
+                            <span>Total Purchase Bills</span>
+                            <strong>{purchases.length}</strong>
+                        </div>
+
+                        <div>
+                            <span>Last Purchase Date</span>
+                            <strong>
+                                {purchases.length > 0
+                                    ? new Date(purchases[0].purchaseDate
+                                    ).toLocaleDateString("en-IN", {
+                                        day: "2-digit",
+                                        month: "2-digit",
+                                        year: "numeric",
+                                    })
+                                    : "-"}
+                            </strong>
+                        </div>
+
+                        <div>
+                            <span>Last Payment Date</span>
+                            <strong>
+                                {payments.length > 0 &&
+                                    payments[0]?.paymentDate
+                                    ? new Date(
+                                        payments[0].paymentDate
+                                    ).toLocaleDateString("en-IN")
+                                    : "-"}
+                            </strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="supplier-view-section">
+                    <div className="supplier-section-header">
+                        <h3>Purchase History</h3>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                router.push(`/admin/suppliers/${supplier._id}/purchases/create`)
+                            }
+                            className="supplier-add-purchase-btn"
+                        >
+                            + Add Purchase
+                        </button>
+                    </div>
+
+                    <div className="supplier-purchase-mobile">
+                        <div className="supplier-purchase-card supplier-purchase-header">
+                            <div>Purchase Date</div>
+                            <div>Bill No</div>
+                            <div>Total Books</div>
+                            <div>Total Amount</div>
+                            <div>Paid</div>
+                            <div>Balance</div>
+                            <div>Action</div>
+                        </div>
+
+                        {purchases.length === 0 ? (
+                            <div className="supplier-no-purchases">No purchases found.</div>
+                        ) : (
+                            purchases.map((purchase) => (
+                                <div
+                                    key={purchase._id}
+                                    className="supplier-purchase-card"
+                                >
+                                    <div>
+                                        {purchase.purchaseDate
+                                            ? new Date(purchase.purchaseDate
+                                            ).toLocaleDateString("en-IN", {
+                                                day: "2-digit",
+                                                month: "2-digit",
+                                                year: "numeric",
+                                            })
+                                            : "-"}
+                                    </div>
+                                    <div>{purchase.invoiceNumber || "-"}</div>
+                                    <div>{purchase.totalBooks || 0}</div>
+                                    <div>₹{purchase.totalAmount || 0}</div>
+                                    <div>₹{purchase.paidAmount.toFixed(0) || 0}</div>
+                                    <div>₹{purchase.balanceAmount.toFixed(0) || 0}</div>
+                                    <div>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                router.push(`/admin/suppliers/${supplier._id}/purchases/${purchase._id}`)
+                                            }
+                                            className="supplier-view-btn"
+                                        >
+                                            View Purchase
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => handleDeletePurchase(purchase)}
+                                            className="supplier-delete-btn"
+                                            title="Delete"
+                                        >
+                                            <FaTrash />
+                                        </button>
+                                    </div>
+                                </div>
+                            ))
+                        )}
+                    </div>
+                </div>
+
+                <hr />
+
+                <div className="supplier-view-section">
+                    <h3>Supplier Information</h3>
+                    <div className="supplier-view-grid">
+                        <div className="purchase-purchase-card-box">
+                            <span>Supplier Name</span>
+                            <strong>{supplier.name || "-"}</strong>
+                        </div>
+                        <div className="purchase-purchase-card-box">
+                            <span>Company / Publisher Name</span>
+                            <strong>{supplier.companyName || "-"}</strong>
+                        </div>
+                        <div className="purchase-purchase-card-box">
+                            <span>Supplier Type</span>
+                            <strong>{supplier.supplierType || "-"}</strong>
+                        </div>
+                        <div className="purchase-purchase-card-box">
+                            <span>Phone</span>
+                            <strong>{supplier.phone || "-"}</strong>
+                        </div>
+                        <div className="purchase-purchase-card-box">
+                            <span>Alternate Phone</span>
+                            <strong>{supplier.alternatePhone || "-"}</strong>
+                        </div>
+                        <div className="purchase-purchase-card-box">
+                            <span>Email</span>
+                            <strong>{supplier.email || "-"}</strong>
+                        </div>
+                        <div className="purchase-purchase-card-box">
+                            <span>GST Number</span>
+                            <strong>{supplier.gstNumber || "-"}</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="supplier-view-section">
+                    <h3>Address</h3>
+                    <div className="supplier-view-grid">
+                        <div className="purchase-purchase-card-box">
+                            <span>Address</span>
+                            <strong>{supplier.address?.full || "-"}</strong>
+                        </div>
+                        <div className="purchase-purchase-card-box">
+                            <span>Area</span>
+                            <strong>{supplier.address?.area || "-"}</strong>
+                        </div>
+                        <div className="purchase-purchase-card-box">
+                            <span>District</span>
+                            <strong>{supplier.address?.district || "-"}</strong>
+                        </div>
+                        <div className="purchase-purchase-card-box">
+                            <span>State</span>
+                            <strong>{supplier.address?.state || "-"}</strong>
+                        </div>
+                        <div className="purchase-purchase-card-box">
+                            <span>Pincode</span>
+                            <strong>{supplier.address?.pincode || "-"}</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="supplier-header-actions">
+                    <button
+                        type="button"
+                        onClick={() =>
+                            router.push(
+                                `/admin/suppliers/${encodeURIComponent(
+                                    supplier.name.replace(/\s+/g, "-")
+                                )}/edit`
+                            )}
+                        className="supplier-edit-btn"
+                    >
+                        Edit Supplier
+                    </button>
+                </div>
+
+                {supplier.notes && (
+                    <div className="supplier-view-section">
+                        <h3>Notes</h3>
+                        <p className="supplier-view-notes">{supplier.notes}</p>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
