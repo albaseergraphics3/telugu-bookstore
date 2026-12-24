@@ -21,6 +21,10 @@ export default function AdminBooks() {
   const [showEdit, setShowEdit] = useState(false);
   const [deleteId, setDeleteId] = useState(null);
 
+  const [selectedImage, setSelectedImage] = useState(null);
+  const [deleteType, setDeleteType] = useState(null);
+  const [showDeletePopup, setShowDeletePopup] = useState(false);
+
   useEffect(() => {
     fetchBooks();
   }, []);
@@ -34,194 +38,194 @@ export default function AdminBooks() {
     }
   };
 
-const addBook = async (e) => {
-  e.preventDefault();
+  const addBook = async (e) => {
+    e.preventDefault();
 
-  const toastId = toast.loading("Adding book...");
+    const toastId = toast.loading("Adding book...");
 
-  try {
-    const res = await fetch("/api/admin/books", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(form),
-    });
+    try {
+      const res = await fetch("/api/admin/books", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(form),
+      });
 
-    const data = await res.json();
+      const data = await res.json();
 
-    if (data.success) {
-      setShowAdd(false);
-      resetForm();
-      fetchBooks();
+      if (data.success) {
+        setShowAdd(false);
+        resetForm();
+        fetchBooks();
 
-      toast.success("Book added successfully", { id: toastId });
-    } else {
-      toast.error(data.message || "Failed to add book", {
+        toast.success("Book added successfully", { id: toastId });
+      } else {
+        toast.error(data.message || "Failed to add book", {
+          id: toastId,
+        });
+      }
+    } catch (error) {
+      toast.error("Something went wrong", {
         id: toastId,
       });
     }
-  } catch (error) {
-    toast.error("Something went wrong", {
-      id: toastId,
-    });
-  }
-};
+  };
 
-const updateBook = async (e) => {
-  e.preventDefault();
+  const updateBook = async (e) => {
+    e.preventDefault();
 
-  const toastId = toast.loading("Updating book...");
+    const toastId = toast.loading("Updating book...");
 
-  try {
-    const res = await fetch("/api/admin/books", {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        ...form,
-        id: editId,
-      }),
-    });
-
-    const data = await res.json();
-
-    if (data.success) {
-      setShowEdit(false);
-      setEditId(null);
-      resetForm();
-      fetchBooks();
-
-      toast.success("Book updated successfully", {
-        id: toastId,
+    try {
+      const res = await fetch("/api/admin/books", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          ...form,
+          id: editId,
+        }),
       });
-    } else {
-      toast.error(data.message || "Failed to update book", {
-        id: toastId,
-      });
-    }
-  } catch (error) {
-    toast.error("Something went wrong", {
-      id: toastId,
-    });
-  }
-};
 
-const deleteBook = async () => {
-  const toastId = toast.loading("Deleting book...");
+      const data = await res.json();
 
-  try {
-    const res = await fetch("/api/admin/books", {
-      method: "DELETE",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        id: deleteId,
-      }),
-    });
+      if (data.success) {
+        setShowEdit(false);
+        setEditId(null);
+        resetForm();
+        fetchBooks();
 
-    const data = await res.json();
-
-    if (data.success) {
-      setDeleteId(null);
-      fetchBooks();
-
-      toast.success("Book deleted successfully", {
-        id: toastId,
-      });
-    } else {
-      toast.error(data.message || "Failed to delete book", {
+        toast.success("Book updated successfully", {
+          id: toastId,
+        });
+      } else {
+        toast.error(data.message || "Failed to update book", {
+          id: toastId,
+        });
+      }
+    } catch (error) {
+      toast.error("Something went wrong", {
         id: toastId,
       });
     }
-  } catch (error) {
-    toast.error("Something went wrong", {
-      id: toastId,
-    });
-  }
-};
+  };
 
-const toggleActive = async (id, currentStatus) => {
-  const toastId = toast.loading(
-    currentStatus ? "Hiding book..." : "Showing book..."
-  );
+  const deleteBook = async () => {
+    const toastId = toast.loading("Deleting book...");
 
-  try {
-    const res = await fetch("/api/admin/books", {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        id,
-        toggleActive: !currentStatus,
-      }),
-    });
+    try {
+      const res = await fetch("/api/admin/books", {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          id: deleteId,
+        }),
+      });
 
-    const data = await res.json();
+      const data = await res.json();
 
-    if (data.success) {
-      fetchBooks();
+      if (data.success) {
+        setDeleteId(null);
+        fetchBooks();
 
-      toast.success(
-        currentStatus
-          ? "Book hidden successfully"
-          : "Book visible successfully",
-        { id: toastId }
-      );
-    } else {
-      toast.error(data.message || "Operation failed", {
+        toast.success("Book deleted successfully", {
+          id: toastId,
+        });
+      } else {
+        toast.error(data.message || "Failed to delete book", {
+          id: toastId,
+        });
+      }
+    } catch (error) {
+      toast.error("Something went wrong", {
         id: toastId,
       });
     }
-  } catch {
-    toast.error("Something went wrong", {
-      id: toastId,
-    });
-  }
-};
+  };
 
-const toggleStock = async (id, currentStatus) => {
-  const toastId = toast.loading(
-    currentStatus ? "Marking out of stock..." : "Marking in stock..."
-  );
+  const toggleActive = async (id, currentStatus) => {
+    const toastId = toast.loading(
+      currentStatus ? "Hiding book..." : "Showing book..."
+    );
 
-  try {
-    const res = await fetch("/api/admin/books", {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        id,
-        toggleStock: !currentStatus,
-      }),
-    });
+    try {
+      const res = await fetch("/api/admin/books", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          id,
+          toggleActive: !currentStatus,
+        }),
+      });
 
-    const data = await res.json();
+      const data = await res.json();
 
-    if (data.success) {
-      fetchBooks();
+      if (data.success) {
+        fetchBooks();
 
-      toast.success(
-        currentStatus
-          ? "Book marked as Out of Stock"
-          : "Book marked as In Stock",
-        { id: toastId }
-      );
-    } else {
-      toast.error(data.message || "Operation failed", {
+        toast.success(
+          currentStatus
+            ? "Book hidden successfully"
+            : "Book visible successfully",
+          { id: toastId }
+        );
+      } else {
+        toast.error(data.message || "Operation failed", {
+          id: toastId,
+        });
+      }
+    } catch {
+      toast.error("Something went wrong", {
         id: toastId,
       });
     }
-  } catch {
-    toast.error("Something went wrong", {
-      id: toastId,
-    });
-  }
-};
+  };
+
+  const toggleStock = async (id, currentStatus) => {
+    const toastId = toast.loading(
+      currentStatus ? "Marking out of stock..." : "Marking in stock..."
+    );
+
+    try {
+      const res = await fetch("/api/admin/books", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          id,
+          toggleStock: !currentStatus,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (data.success) {
+        fetchBooks();
+
+        toast.success(
+          currentStatus
+            ? "Book marked as Out of Stock"
+            : "Book marked as In Stock",
+          { id: toastId }
+        );
+      } else {
+        toast.error(data.message || "Operation failed", {
+          id: toastId,
+        });
+      }
+    } catch {
+      toast.error("Something went wrong", {
+        id: toastId,
+      });
+    }
+  };
 
   const resetForm = () => {
     setForm({
@@ -246,6 +250,25 @@ const toggleStock = async (id, currentStatus) => {
         .filter(Boolean)
     ),
   ];
+
+  const deleteImage = async () => {
+    if (!selectedImage) return;
+
+    const updatedImages = (form.images || []).filter(
+      (img) => img !== selectedImage
+    );
+
+    const updatedForm = {
+      ...form,
+      img: form.img === selectedImage ? "" : form.img,
+      images: updatedImages,
+    };
+
+    setForm(updatedForm);
+    setSelectedImage(null);
+    setShowDeletePopup(false);
+    setDeleteType(null);
+  };
 
   return (
     <div className="admin-books">
@@ -293,30 +316,30 @@ const toggleStock = async (id, currentStatus) => {
       {books.filter(
         (b) => !b.category || b.category.trim() === ""
       ).length > 0 && (
-        <div>
-          <h2 className="admin-category-heading">
-            Other Books
-          </h2>
+          <div>
+            <h2 className="admin-category-heading">
+              Other Books
+            </h2>
 
-          <div className="books-grid">
-            {books
-              .filter(
-                (b) =>
-                  !b.category || b.category.trim() === ""
-              )
-              .map((book) => (
-                <BookCard
-                  key={book._id}
-                  book={book}
-                  onEdit={handleEdit}
-                  onDelete={(id) => setDeleteId(id)}
-                  onToggle={toggleActive}
-                  onStockToggle={toggleStock}
-                />
-              ))}
+            <div className="books-grid">
+              {books
+                .filter(
+                  (b) =>
+                    !b.category || b.category.trim() === ""
+                )
+                .map((book) => (
+                  <BookCard
+                    key={book._id}
+                    book={book}
+                    onEdit={handleEdit}
+                    onDelete={(id) => setDeleteId(id)}
+                    onToggle={toggleActive}
+                    onStockToggle={toggleStock}
+                  />
+                ))}
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
       {showAdd && (
         <AddBookPopup
@@ -333,6 +356,20 @@ const toggleStock = async (id, currentStatus) => {
           setForm={setForm}
           onSubmit={updateBook}
           onClose={() => setShowEdit(false)}
+          setSelectedImage={setSelectedImage}
+          setDeleteType={setDeleteType}
+          setShowDeletePopup={setShowDeletePopup}
+          deleteImage={deleteImage}
+        />
+      )}
+      {showDeletePopup && (
+        <DeletePopup
+          onConfirm={deleteImage}
+          onCancel={() => {
+            setShowDeletePopup(false);
+            setSelectedImage(null);
+            setDeleteType(null);
+          }}
         />
       )}
 
