@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import AddToCart from "../../../../components/common/AddToCart";
 import { useLanguage } from "@/context/LanguageContext";
+import BookGridSkeleton from "@/components/books/BookGridSkeleton";
 
 export default function CategoryPage() {
   const params = useParams();
@@ -18,6 +19,12 @@ export default function CategoryPage() {
   const [loading, setLoading] = useState(true);
   const [allBooks, setAllBooks] = useState([]);
   const [filteredBooks, setFilteredBooks] = useState([]);
+
+  const skeletonCount = allBooks.filter(
+    (book) =>
+      book.isActive !== false &&
+      book.category?.toLowerCase() === slug?.toLowerCase()
+  ).length;
 
   useEffect(() => {
     const fetchBooks = async () => {
@@ -68,10 +75,9 @@ export default function CategoryPage() {
 
   if (loading) {
     return (
-      <div style={{ textAlign: "center", marginTop: "100px" }}>
-        <div className="loader"></div>
-        <p>{isTelugu ? "పుస్తకాలు లోడ్ అవుతున్నాయి..." : "Loading books..."}</p>
-      </div>
+      <section className="allbooks">
+        <BookGridSkeleton count={skeletonCount} />
+      </section>
     );
   }
 
@@ -117,8 +123,8 @@ export default function CategoryPage() {
 
               <div
                 className={`allbook-card ${book.inStock === false
-                    ? "out-of-stock-card"
-                    : ""
+                  ? "out-of-stock-card"
+                  : ""
                   }`}
               >
 

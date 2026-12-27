@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLanguage } from "@/context/LanguageContext";
+import PopularBooksSkeleton from "@/components/books/PopularBooksSkeleton";
 
 export default function PopularBooks() {
   const [books, setBooks] = useState([]);
@@ -23,25 +24,27 @@ export default function PopularBooks() {
                 book.tag === "popular"
             )
             .slice(0, 10);
-
           setBooks(popular);
         }
       } catch (err) {
         console.log(err);
+      } finally {
+        setLoading(false);
       }
-
       setLoading(false);
     };
-
     fetchBooks();
   }, []);
 
   if (loading) {
     return (
-      <div style={{ textAlign: "center", marginTop: "60px" }}>
-        <div className="loader"></div>
-        <p>{language === "te" ? "పుస్తకాలు లోడ్ అవుతున్నాయి..." : "Loading books..."}</p>
-      </div>
+      <section className="popular">
+        <h1 className="popular-title">
+          {language === "te" ? "ప్రసిద్ధ పుస్తకాలు" : "Popular Books"}
+        </h1>
+
+        <PopularBooksSkeleton count={10} />
+      </section>
     );
   }
 

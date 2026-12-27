@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -7,6 +6,7 @@ import AddToCart from "../../../components/common/Addtocartnonav";
 import toast from "react-hot-toast";
 import useRealtime from "@/hooks/useRealtime";
 import { useLanguage } from "../../../context/LanguageContext";
+import BookGridSkeleton from "@/components/books/BookGridSkeleton";
 
 export default function BooksPage() {
   const [search, setSearch] = useState("");
@@ -28,9 +28,9 @@ export default function BooksPage() {
     } catch (err) {
       console.error(err);
       toast.error("Failed to load books");
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   };
 
   useRealtime(fetchBooks);
@@ -66,10 +66,17 @@ export default function BooksPage() {
 
   if (loading) {
     return (
-      <div style={{ textAlign: "center", marginTop: "100px" }}>
-        <div className="loader"></div>
-        <p>{isTelugu ? "పుస్తకాలు లోడ్ అవుతున్నాయి..." : "Loading books..."}</p>
-      </div>
+      <section className="allbooks">
+        <Link href="/" className="back-home">
+          {isTelugu ? "← హోమ్‌కు తిరిగి వెళ్ళండి" : "← Back to Home"}
+        </Link>
+
+        <h2 className="bookheading">
+          {isTelugu ? "అన్ని పుస్తకాలు" : "All Books"}
+        </h2>
+
+        <BookGridSkeleton count={8} />
+      </section>
     );
   }
 
@@ -119,9 +126,8 @@ export default function BooksPage() {
             className="cardlink"
           >
             <div
-              className={`allbook-card ${
-                book.inStock === false ? "out-of-stock-card" : ""
-              }`}
+              className={`allbook-card ${book.inStock === false ? "out-of-stock-card" : ""
+                }`}
             >
               <div className="allbook-img">
                 <img

@@ -5,6 +5,7 @@ import Link from "next/link";
 import AddToCart from "@/components/common/AddToCart";
 import PopularBooks from "@/components/books/PopularBooks";
 import { useLanguage } from "@/context/LanguageContext";
+import BookDetailsSkeleton from "@/components/books/BookDetailsSkeleton";
 
 export default function BookDetails({ params }) {
   const { slug } = use(params);
@@ -51,18 +52,14 @@ export default function BookDetails({ params }) {
     fetchBook();
   }, [slug]);
 
-  if (loading) {
-    return (
-      <div style={{ textAlign: "center", marginTop: "100px" }}>
-        <div className="loader"></div>
-        <p>
-          {isTelugu
-            ? "పుస్తకం వివరాలు లోడ్ అవుతున్నాయి..."
-            : "Loading book details..."}
-        </p>
-      </div>
-    );
-  }
+if (loading) {
+  return (
+    <>
+      <BookDetailsSkeleton />
+      <PopularBooks />
+    </>
+  );
+}
 
   if (!book) {
     return (

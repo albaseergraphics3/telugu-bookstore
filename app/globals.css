@@ -685,6 +685,146 @@ nav {
   margin-bottom: 20px;
 }
 
+
+.skeleton-card {
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(90deg,
+      #e5e7eb 25%,
+      #f9fafb 50%,
+      #e5e7eb 75%);
+  background-size: 200% 100%;
+  animation: skeleton-loading 1.5s infinite linear;
+  border-radius: 6px;
+}
+
+.skeleton-img {
+  width: 100%;
+  height: 220px;
+}
+
+.skeleton-title {
+  width: 85%;
+  height: 18px;
+  margin: 15px 0;
+}
+
+.skeleton-price {
+  width: 40%;
+  height: 18px;
+  margin-bottom: 15px;
+}
+
+.skeleton-button {
+  width: 100%;
+  height: 38px;
+}
+
+@keyframes skeleton-loading {
+  0% {
+    background-position: 200% 0;
+  }
+
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer {
+    animation: none;
+  }
+}
+
+
+.skeleton-popular-img {
+  width: 100%;
+  height: 200px;
+}
+
+.skeleton-popular-title {
+  width: 85%;
+  height: 18px;
+  margin: 12px 0;
+}
+
+.skeleton-popular-price {
+  width: 40%;
+  height: 18px;
+  margin: 10px 0;
+}
+
+.book-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
+@media (max-width: 768px) {
+  .book-skeleton-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+.hero-img .skeleton-shimmer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.skeleton-detail-main-img {
+  width: 100%;
+  height: 100%;
+}
+
+.skeleton-detail-thumb {
+  width: 70px;
+  height: 70px;
+}
+
+.skeleton-detail-title {
+  width: 85%;
+  height: 28px;
+  margin-bottom: 15px;
+}
+
+.skeleton-detail-author {
+  width: 55%;
+  height: 18px;
+  margin-bottom: 20px;
+}
+
+.skeleton-detail-desc {
+  width: 100%;
+  height: 65px;
+  margin-bottom: 20px;
+}
+
+.skeleton-detail-price {
+  width: 35%;
+  height: 25px;
+  margin-bottom: 20px;
+}
+
+.skeleton-detail-info {
+  width: 65%;
+  height: 18px;
+  margin-bottom: 15px;
+}
+
+.skeleton-detail-button {
+  width: 150px;
+  height: 40px;
+  margin: 20px auto;
+}
+
+
+
 .book-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
